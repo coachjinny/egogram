@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H&H Coaching Lab — 에고그램 코치 대시보드</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #0D3B35;
+            --secondary: #10B981;
+            --accent: #3B82F6;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --muted: #64748B;
+            --cp: #EF4444;
+            --np: #10B981;
+            --a:  #3B82F6;
+            --fc: #F59E0B;
+            --ac: #6366F1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        /* Header */
+        .header { background: var(--primary); color: white; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+        .header p { font-size: 13px; opacity: 0.7; margin-top: 3px; }
+        .header-right { text-align: right; font-size: 13px; opacity: 0.8; }
+
+        /* Layout */
+        .container { max-width: 1400px; margin: 0 auto; padding: 30px 40px; }
+        .section { margin-bottom: 36px; }
+        .section-title { font-size: 18px; font-weight: 800; color: var(--primary); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; border-left: 4px solid var(--primary); padding-left: 12px; }
+
+        /* Stats Row */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 36px; }
+        .stat-card { background: var(--card); border-radius: 12px; padding: 20px 24px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+        .stat-value { font-size: 32px; font-weight: 800; color: var(--primary); }
+        .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+        /* Charts Row */
+        .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .chart-card { background: var(--card); border-radius: 12px; padding: 24px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .chart-card h3 { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 16px; }
+        .chart-wrap { position: relative; height: 240px; }
+
+        /* Filters */
+        .filter-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+        .filter-row label { font-size: 13px; font-weight: 600; color: var(--muted); }
+        .filter-row select, .filter-row input {
+            border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 12px;
+            font-size: 13px; color: var(--text); background: white; outline: none;
+            font-family: inherit; cursor: pointer;
+        }
+        .filter-row select:focus, .filter-row input:focus { border-color: var(--primary); }
+        .btn { padding: 9px 20px; border-radius: 8px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #0a2e29; }
+        .btn-green { background: var(--secondary); color: white; }
+        .btn-green:hover { background: #059669; }
+
+        /* Table */
+        .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; background: var(--card); font-size: 13px; }
+        th { background: var(--primary); color: white; padding: 12px 16px; text-align: left; font-weight: 700; font-size: 12px; white-space: nowrap; }
+        td { padding: 11px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #F1F5F9; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .badge-blue { background: #DBEAFE; color: #1D4ED8; }
+        .badge-green { background: #D1FAE5; color: #065F46; }
+        .score-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #F1F5F9; }
+        .link-btn { color: var(--accent); font-weight: 700; text-decoration: none; font-size: 12px; }
+        .link-btn:hover { text-decoration: underline; }
+
+        /* Group Analysis */
+        .group-select-row { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+        .group-analysis-grid { display: grid; grid-template-columns: 460px 1fr; gap: 24px; }
+        .group-chart-wrap { position: relative; height: 320px; }
+        .group-info { display: flex; flex-direction: column; gap: 12px; }
+        .group-member-card { background: #F8FAFC; border-radius: 10px; padding: 14px 16px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .group-member-name { font-weight: 700; font-size: 14px; }
+        .group-member-type { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .scores-mini { display: flex; gap: 6px; }
+        .score-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: white; }
+
+        /* Loading */
+        .loading { text-align: center; padding: 60px; color: var(--muted); font-size: 16px; }
+        .error { text-align: center; padding: 40px; color: #EF4444; font-size: 14px; background: #FEF2F2; border-radius: 12px; }
+
+        /* Demographic tabs */
+        .tab-row { display: flex; gap: 8px; margin-bottom: 16px; }
+        .tab { padding: 8px 18px; border-radius: 8px; border: 1.5px solid var(--border); font-size: 13px; font-weight: 700; cursor: pointer; background: white; color: var(--muted); transition: all 0.2s; }
+        .tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>🧠 H&H Coaching Lab — 에고그램 코치 대시보드</h1>
+        <p>진단 결과 종합 분석 및 팀/그룹 코칭 도구</p>
+    </div>
+    <div class="header-right">
+        <div id="last-updated">데이터 로딩 중...</div>
+        <button class="btn btn-green" style="margin-top:8px;" onclick="loadData()">🔄 새로고침</button>
+    </div>
+</div>
+
+<div class="container">
+
+    <div id="loading" class="loading">📊 구글 시트에서 데이터를 불러오는 중...</div>
+    <div id="error" class="error" style="display:none;"></div>
+    <div id="main-content" style="display:none;">
+
+        <!-- 요약 통계 -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-label">전체 진단 참여자</div>
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-sub">명</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">가장 많은 프로파일 유형</div>
+                <div class="stat-value" style="font-size:18px;" id="stat-top-type">-</div>
+                <div class="stat-sub" id="stat-top-type-count"></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">평균 연령</div>
+                <div class="stat-value" id="stat-avg-age">-</div>
+                <div class="stat-sub">세</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">소속 그룹 수</div>
+                <div class="stat-value" id="stat-groups">-</div>
+                <div class="stat-sub">개 팀/조직</div>
+            </div>
+        </div>
+
+        <!-- 차트 섹션 -->
+        <div class="section">
+            <div class="section-title">📊 전체 분포 분석</div>
+            <div class="charts-row">
+                <div class="chart-card">
+                    <h3>프로파일 유형 분포</h3>
+                    <div class="chart-wrap"><canvas id="chart-types"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>전체 평균 에고그램</h3>
+                    <div class="chart-wrap"><canvas id="chart-avg"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 인구통계 비교 -->
+        <div class="section">
+            <div class="section-title">👥 인구통계 비교 분석</div>
+            <div class="tab-row">
+                <button class="tab active" onclick="switchDemoTab('gender', this)">성별 비교</button>
+                <button class="tab" onclick="switchDemoTab('age', this)">연령대 비교</button>
+            </div>
+            <div class="chart-card">
+                <div class="chart-wrap" style="height:280px;"><canvas id="chart-demo"></canvas></div>
+            </div>
+        </div>
+
+        <!-- 팀/그룹 분석 -->
+        <div class="section">
+            <div class="section-title">🏢 팀 / 그룹 분석</div>
+            <div class="group-select-row">
+                <label style="font-size:13px; font-weight:700; color:var(--muted);">소속 선택</label>
+                <select id="group-select" onchange="renderGroupAnalysis()">
+                    <option value="">— 그룹을 선택하세요 —</option>
+                </select>
+                <span id="group-count" style="font-size:13px; color:var(--muted);"></span>
+            </div>
+            <div id="group-analysis-area" style="display:none;">
+                <div class="group-analysis-grid">
+                    <div class="chart-card">
+                        <h3 id="group-chart-title">팀 에고그램 오버레이</h3>
+                        <div class="group-chart-wrap"><canvas id="chart-group"></canvas></div>
+                    </div>
+                    <div>
+                        <div class="chart-card" style="margin-bottom:16px;">
+                            <h3>팀 평균 에고그램</h3>
+                            <div class="chart-wrap" style="height:200px;"><canvas id="chart-group-avg"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <h3>팀 다이나믹스 분석</h3>
+                            <div id="group-dynamics" style="font-size:13px; color:#475569; line-height:1.8;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:16px;">
+                    <div class="section-title" style="font-size:15px; margin-bottom:12px;">👤 팀원 개별 프로파일</div>
+                    <div id="group-members"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 전체 고객 목록 -->
+        <div class="section">
+            <div class="section-title">📋 전체 고객 목록</div>
+            <div class="filter-row">
+                <label>검색</label>
+                <input type="text" id="search-input" placeholder="이름, 소속, 유형 검색..." oninput="renderTable()" style="width:220px;" />
+                <label>성별</label>
+                <select id="filter-gender" onchange="renderTable()">
+                    <option value="">전체</option>
+                    <option value="남성">남성</option>
+                    <option value="여성">여성</option>
+                </select>
+                <label>소속</label>
+                <select id="filter-org" onchange="renderTable()">
+                    <option value="">전체</option>
+                </select>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <button class="btn btn-primary" onclick="runCustomGroupAnalysis()" id="custom-group-btn" style="display:none;">
+                    👥 선택한 고객으로 그룹 분석
+                </button>
+                <span id="selected-count" style="font-size:13px; color:var(--muted);"></span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:36px;"><input type="checkbox" id="check-all" onchange="toggleAllChecks(this)" title="전체 선택"></th>
+                            <th>날짜</th>
+                            <th>이름</th>
+                            <th>성별</th>
+                            <th>나이</th>
+                            <th>소속</th>
+                            <th>직업/직책</th>
+                            <th>CP</th>
+                            <th>NP</th>
+                            <th>A</th>
+                            <th>FC</th>
+                            <th>AC</th>
+                            <th>프로파일 유형</th>
+                            <th>결과 보기</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 선택 그룹 분석 결과 -->
+        <div id="custom-group-section" class="section" style="display:none;">
+            <div class="section-title">🎯 선택 그룹 분석</div>
+            <div id="custom-group-analysis-area">
+                <div class="group-analysis-grid">
+                    <div class="chart-card">
+                        <h3 id="custom-group-chart-title">선택 그룹 에고그램 오버레이</h3>
+                        <div class="group-chart-wrap"><canvas id="chart-custom-group"></canvas></div>
+                    </div>
+                    <div>
+                        <div class="chart-card" style="margin-bottom:16px;">
+                            <h3>선택 그룹 평균 에고그램</h3>
+                            <div class="chart-wrap" style="height:200px;"><canvas id="chart-custom-group-avg"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <h3>그룹 다이나믹스 분석</h3>
+                            <div id="custom-group-dynamics" style="font-size:13px; color:#475569; line-height:1.8;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:16px;">
+                    <div class="section-title" style="font-size:15px; margin-bottom:12px;">👤 선택 그룹 개별 프로파일</div>
+                    <div id="custom-group-members"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbxQ9vkzbLUnVFER8gucQTwWtGBwet4eBm4voqTabXQ5XbjIYt3OI8Ax2ZOCLvG5xSoh/exec';
+const DIAG_URL  = 'https://egogramtest.netlify.app';
+const KEYS = ['CP','NP','A','FC','AC'];
+const COLORS = { CP:'#EF4444', NP:'#10B981', A:'#3B82F6', FC:'#F59E0B', AC:'#6366F1' };
+
+let allData = [];
+let charts = {};
+let currentDemoTab = 'gender';
+
+async function loadData() {
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('main-content').style.display = 'none';
+    document.getElementById('error').style.display = 'none';
+    try {
+        const res = await fetch(SHEET_URL);
+        const json = await res.json();
+        // 키 이름 정규화 (공백 제거, 대문자 통일) — 시트 헤더 불일치 방지
+        const rawData = json.data || [];
+        const normalizedData = rawData.map(row => {
+            const newRow = {};
+            Object.keys(row).forEach(k => {
+                const cleanKey = k.trim();
+                newRow[cleanKey] = row[k];
+            });
+            // CP/NP/A/FC/AC 대소문자 통일 (ac → AC 등)
+            ['cp','np','a','fc','ac'].forEach(lk => {
+                const uk = lk.toUpperCase();
+                if (newRow[lk] !== undefined && newRow[uk] === undefined) {
+                    newRow[uk] = newRow[lk];
+                }
+            });
+            return newRow;
+        });
+        allData = normalizedData.filter(r => r['이름'] && r['CP'] !== '');
+        // 숫자 변환
+        allData.forEach(r => {
+            KEYS.forEach(k => r[k] = parseInt(r[k]) || 0);
+            r['나이'] = parseInt(r['나이']) || 0;
+        });
+        document.getElementById('last-updated').textContent = '마지막 업데이트: ' + new Date().toLocaleTimeString('ko-KR');
+        renderAll();
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('main-content').style.display = 'block';
+    } catch(e) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').style.display = 'block';
+        document.getElementById('error').textContent = '데이터를 불러오지 못했습니다. 구글 시트 연결을 확인해주세요. (' + e.message + ')';
+    }
+}
+
+function renderAll() {
+    renderStats();
+    renderTypeChart();
+    renderAvgChart();
+    renderDemoChart();
+    renderGroupSelect();
+    renderTable();
+}
+
+function renderStats() {
+    const n = allData.length;
+    document.getElementById('stat-total').textContent = n;
+
+    // 가장 많은 유형
+    const typeCounts = {};
+    allData.forEach(r => { const t = r['프로파일 유형'] || '미분류'; typeCounts[t] = (typeCounts[t]||0)+1; });
+    const topType = Object.entries(typeCounts).sort((a,b)=>b[1]-a[1])[0];
+    if (topType) {
+        document.getElementById('stat-top-type').textContent = topType[0];
+        document.getElementById('stat-top-type-count').textContent = topType[1] + '명 (' + Math.round(topType[1]/n*100) + '%)';
+    }
+
+    // 평균 연령
+    const ages = allData.filter(r=>r['나이']>0).map(r=>r['나이']);
+    document.getElementById('stat-avg-age').textContent = ages.length ? Math.round(ages.reduce((a,b)=>a+b,0)/ages.length) : '-';
+
+    // 소속 수
+    const orgs = new Set(allData.map(r=>r['소속']).filter(Boolean));
+    document.getElementById('stat-groups').textContent = orgs.size;
+}
+
+function renderTypeChart() {
+    const typeCounts = {};
+    allData.forEach(r => { const t = r['프로파일 유형'] || '미분류'; typeCounts[t] = (typeCounts[t]||0)+1; });
+    const sorted = Object.entries(typeCounts).sort((a,b)=>b[1]-a[1]);
+    const ctx = document.getElementById('chart-types').getContext('2d');
+    if (charts['types']) charts['types'].destroy();
+    charts['types'] = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: sorted.map(e=>e[0]),
+            datasets: [{ data: sorted.map(e=>e[1]),
+                backgroundColor: ['#0D3B35','#10B981','#3B82F6','#F59E0B','#6366F1','#EF4444','#8B5CF6','#EC4899','#14B8A6','#F97316'],
+                borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{ font:{ size:11 } } } } }
+    });
+}
+
+function renderAvgChart() {
+    const avgs = KEYS.map(k => allData.length ? Math.round(allData.reduce((s,r)=>s+r[k],0)/allData.length*10)/10 : 0);
+    const ctx = document.getElementById('chart-avg').getContext('2d');
+    if (charts['avg']) charts['avg'].destroy();
+    charts['avg'] = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: KEYS,
+            datasets: [{ label: '전체 평균', data: avgs,
+                borderColor: '#0D3B35',
+                backgroundColor: '#0D3B3522',
+                borderWidth: 3,
+                pointRadius: 7,
+                pointBackgroundColor: KEYS.map(k=>COLORS[k]),
+                pointBorderColor: KEYS.map(k=>COLORS[k]),
+                pointBorderWidth: 2,
+                fill: true,
+                tension: 0.3 }]
+        },
+        options: {
+            responsive:true, maintainAspectRatio:false,
+            scales: {
+                y: { min:0, max:40, ticks:{ stepSize:10 }, grid:{ color:'#F1F5F9' } },
+                x: { grid:{ display:false } }
+            },
+            plugins: {
+                legend:{ display:false },
+                tooltip:{ enabled:true }
+            },
+            animation: { onComplete: function() {
+                const chart = this;
+                const ctx2 = chart.ctx;
+                ctx2.save();
+                ctx2.font = 'bold 13px sans-serif';
+                ctx2.textAlign = 'center';
+                ctx2.textBaseline = 'bottom';
+                chart.data.datasets.forEach((dataset, i) => {
+                    const meta = chart.getDatasetMeta(i);
+                    meta.data.forEach((point, idx) => {
+                        const val = dataset.data[idx];
+                        ctx2.fillStyle = KEYS.map(k=>COLORS[k])[idx];
+                        ctx2.fillText(val, point.x, point.y - 8);
+                    });
+                });
+                ctx2.restore();
+            }}
+        }
+    });
+}
+
+function renderDemoChart() {
+    const ctx = document.getElementById('chart-demo').getContext('2d');
+    if (charts['demo']) charts['demo'].destroy();
+    let datasets = [], labels = KEYS;
+
+    if (currentDemoTab === 'gender') {
+        ['남성','여성'].forEach((g, gi) => {
+            const group = allData.filter(r=>r['성별']===g);
+            if (!group.length) return;
+            const avgs = KEYS.map(k=>Math.round(group.reduce((s,r)=>s+r[k],0)/group.length*10)/10);
+            datasets.push({ label: g + ' (' + group.length + '명)',
+                data: avgs,
+                backgroundColor: (gi===0 ? '#3B82F6' : '#EC4899') + '33',
+                borderColor: gi===0 ? '#3B82F6' : '#EC4899',
+                borderWidth: 2, pointRadius: 5, fill: true });
+        });
+    } else {
+        const ageGroups = { '20대': [20,29], '30대': [30,39], '40대': [40,49], '50대': [50,59], '60대+': [60,99] };
+        const colors = ['#10B981','#3B82F6','#F59E0B','#EF4444','#6366F1'];
+        Object.entries(ageGroups).forEach(([label, [min,max]], i) => {
+            const group = allData.filter(r=>r['나이']>=min && r['나이']<=max);
+            if (!group.length) return;
+            const avgs = KEYS.map(k=>Math.round(group.reduce((s,r)=>s+r[k],0)/group.length*10)/10);
+            datasets.push({ label: label + ' (' + group.length + '명)',
+                data: avgs,
+                backgroundColor: colors[i] + '33',
+                borderColor: colors[i],
+                borderWidth: 2, pointRadius: 5, fill: true });
+        });
+    }
+
+    charts['demo'] = new Chart(ctx, {
+        type: 'radar',
+        data: { labels, datasets },
+        options: {
+            responsive:true, maintainAspectRatio:false,
+            scales: { r: { min:0, max:40, ticks:{ stepSize:10, font:{size:10} }, pointLabels:{ font:{size:13, weight:'bold'} } } },
+            plugins: { legend:{ position:'top' } }
+        }
+    });
+}
+
+function switchDemoTab(tab, el) {
+    currentDemoTab = tab;
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    renderDemoChart();
+}
+
+function renderGroupSelect() {
+    const orgs = [...new Set(allData.map(r=>r['소속']).filter(Boolean))].sort();
+    const sel = document.getElementById('group-select');
+    sel.innerHTML = '<option value="">— 그룹을 선택하세요 —</option>';
+    orgs.forEach(o => { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; sel.appendChild(opt); });
+
+    // 필터용 소속 셀렉트도 동일하게
+    const fSel = document.getElementById('filter-org');
+    fSel.innerHTML = '<option value="">전체</option>';
+    orgs.forEach(o => { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; fSel.appendChild(opt); });
+}
+
+function renderGroupAnalysis() {
+    const org = document.getElementById('group-select').value;
+    const area = document.getElementById('group-analysis-area');
+    if (!org) { area.style.display = 'none'; return; }
+    const members = allData.filter(r=>r['소속']===org);
+    document.getElementById('group-count').textContent = members.length + '명';
+    area.style.display = 'block';
+    document.getElementById('group-chart-title').textContent = org + ' 팀 에고그램 오버레이';
+
+    // 오버레이 차트
+    const ctx = document.getElementById('chart-group').getContext('2d');
+    if (charts['group']) charts['group'].destroy();
+    const memberColors = ['#EF4444','#3B82F6','#10B981','#F59E0B','#6366F1','#EC4899','#8B5CF6','#14B8A6'];
+    const datasets = members.map((m,i) => ({
+        label: m['이름'],
+        data: KEYS.map(k=>m[k]),
+        backgroundColor: memberColors[i%memberColors.length] + '22',
+        borderColor: memberColors[i%memberColors.length],
+        borderWidth: 2, pointRadius: 4, fill: true
+    }));
+    charts['group'] = new Chart(ctx, {
+        type: 'radar',
+        data: { labels: KEYS, datasets },
+        options: {
+            responsive:true, maintainAspectRatio:false,
+            scales: { r: { min:0, max:40, ticks:{ stepSize:10, font:{size:10} }, pointLabels:{ font:{size:13,weight:'bold'} } } },
+            plugins: { legend:{ position:'top', labels:{ font:{size:11} } } }
+        }
+    });
+
+    // 팀 평균 차트
+    const avgCtx = document.getElementById('chart-group-avg').getContext('2d');
+    if (charts['groupAvg']) charts['groupAvg'].destroy();
+    const teamAvg = KEYS.map(k=>Math.round(members.reduce((s,r)=>s+r[k],0)/members.length*10)/10);
+    charts['groupAvg'] = new Chart(avgCtx, {
+        type: 'bar',
+        data: {
+            labels: KEYS,
+            datasets: [{ label: '팀 평균', data: teamAvg,
+                backgroundColor: KEYS.map(k=>COLORS[k]+'CC'),
+                borderColor: KEYS.map(k=>COLORS[k]),
+                borderWidth: 2, borderRadius: 6 }]
+        },
+        options: {
+            responsive:true, maintainAspectRatio:false,
+            scales: { y: { min:0, max:40, ticks:{ stepSize:10 }, grid:{ color:'#F1F5F9' } } },
+            plugins: { legend:{ display:false } }
+        }
+    });
+
+    // 팀 다이나믹스 분석
+    renderGroupDynamics(members, teamAvg);
+
+    // 팀원 카드
+    const membersEl = document.getElementById('group-members');
+    membersEl.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px;';
+    members.forEach((m,i) => {
+        const card = document.createElement('div');
+        card.className = 'group-member-card';
+        const resultUrl = `${DIAG_URL}?CP=${m.CP}&NP=${m.NP}&A=${m.A}&FC=${m.FC}&AC=${m.AC}`;
+        card.innerHTML = `
+            <div>
+                <div class="group-member-name">${m['이름']} <span style="font-size:12px;color:var(--muted);font-weight:400;">${m['성별']} · ${m['나이']}세</span></div>
+                <div class="group-member-type">${m['프로파일 유형'] || '-'}</div>
+                <div class="scores-mini" style="margin-top:8px;">
+                    ${KEYS.map(k=>`<div class="score-dot" style="background:${COLORS[k]};">${m[k]}</div>`).join('')}
+                </div>
+            </div>
+            <a href="${resultUrl}" target="_blank" class="link-btn">결과 보기 →</a>
+        `;
+        grid.appendChild(card);
+    });
+    membersEl.appendChild(grid);
+}
+
+function renderGroupDynamics(members, teamAvg) {
+    const el = document.getElementById('group-dynamics');
+    const insights = [];
+    const avgMap = {};
+    KEYS.forEach((k,i) => avgMap[k] = teamAvg[i]);
+
+    // 팀 강점
+    const topKey = KEYS.reduce((a,b)=>avgMap[a]>avgMap[b]?a:b);
+    const botKey = KEYS.reduce((a,b)=>avgMap[a]<avgMap[b]?a:b);
+    const labels = {CP:'원칙·책임', NP:'공감·배려', A:'이성·분석', FC:'활력·창의', AC:'조화·순응'};
+
+    insights.push(`🔝 <strong>팀 지배 에너지: ${topKey} (${avgMap[topKey].toFixed(1)}점)</strong> — ${labels[topKey]} 에너지가 팀 전체에서 가장 강하게 나타납니다.`);
+    insights.push(`⬇️ <strong>팀 보완 필요: ${botKey} (${avgMap[botKey].toFixed(1)}점)</strong> — ${labels[botKey]} 에너지가 상대적으로 낮아 의식적인 활성화가 필요합니다.`);
+
+    // 다양성 분석
+    const types = [...new Set(members.map(r=>r['프로파일 유형']))];
+    insights.push(`🎭 <strong>프로파일 다양성:</strong> ${members.length}명 중 ${types.length}가지 유형 — ${types.join(', ')}`);
+
+    // NP vs CP
+    if (avgMap['NP'] > avgMap['CP'] + 5) insights.push('💚 팀 전반적으로 공감과 배려(NP) 에너지가 강해 심리적 안전감이 높은 편입니다.');
+    else if (avgMap['CP'] > avgMap['NP'] + 5) insights.push('⚖️ 팀 전반적으로 원칙과 기준(CP) 에너지가 강해 체계적이지만 유연성 확보가 중요합니다.');
+
+    // A 분석
+    if (avgMap['A'] >= 25) insights.push('🧠 팀의 이성적 판단력(A)이 높아 데이터 기반 의사결정이 원활합니다.');
+    else if (avgMap['A'] < 18) insights.push('💡 팀의 이성적 판단(A)을 강화하면 보다 체계적인 문제 해결이 가능합니다.');
+
+    el.innerHTML = insights.map(t=>`<p style="margin-bottom:10px;">${t}</p>`).join('');
+}
+
+function renderTable() {
+    const search = document.getElementById('search-input').value.toLowerCase();
+    const gender = document.getElementById('filter-gender').value;
+    const org = document.getElementById('filter-org').value;
+
+    const filtered = allData.filter(r => {
+        if (gender && r['성별'] !== gender) return false;
+        if (org && r['소속'] !== org) return false;
+        if (search) {
+            const combined = [r['이름'],r['소속'],r['프로파일 유형'],r['직업(또는 직책)']].join(' ').toLowerCase();
+            if (!combined.includes(search)) return false;
+        }
+        return true;
+    });
+
+    const tbody = document.getElementById('table-body');
+    tbody.innerHTML = '';
+    filtered.forEach((r, idx) => {
+        const resultUrl = `${DIAG_URL}?CP=${r.CP}&NP=${r.NP}&A=${r.A}&FC=${r.FC}&AC=${r.AC}`;
+        const dataIdx = allData.indexOf(r);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td style="text-align:center;"><input type="checkbox" class="row-check" data-idx="${dataIdx}" onchange="updateSelectedCount()"></td>
+            <td>${r['타임스탬프'] || r['날짜'] || '-'}</td>
+            <td><strong>${r['이름']}</strong></td>
+            <td><span class="badge ${r['성별']==='남성'?'badge-blue':'badge-green'}">${r['성별']||'-'}</span></td>
+            <td>${r['나이']||'-'}</td>
+            <td>${r['소속']||'-'}</td>
+            <td>${r['직업(또는 직책)']||'-'}</td>
+            ${KEYS.map(k=>`<td><span class="score-chip" style="color:${COLORS[k]}">${r[k]}</span></td>`).join('')}
+            <td><span class="badge badge-blue">${r['프로파일 유형']||'-'}</span></td>
+            <td><a href="${resultUrl}" target="_blank" class="link-btn">보기 →</a></td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:30px;color:var(--muted);">검색 결과가 없습니다.</td></tr>';
+    }
+
+    // 전체선택 체크박스 초기화
+    document.getElementById('check-all').checked = false;
+    updateSelectedCount();
+}
+
+function toggleAllChecks(masterCb) {
+    document.querySelectorAll('.row-check').forEach(cb => cb.checked = masterCb.checked);
+    updateSelectedCount();
+}
+
+function updateSelectedCount() {
+    const checked = document.querySelectorAll('.row-check:checked');
+    const btn = document.getElementById('custom-group-btn');
+    const countEl = document.getElementById('selected-count');
+    if (checked.length >= 2) {
+        btn.style.display = 'inline-block';
+        countEl.textContent = checked.length + '명 선택됨';
+    } else if (checked.length === 1) {
+        btn.style.display = 'none';
+        countEl.textContent = '1명 선택됨 (그룹 분석은 2명 이상 필요)';
+    } else {
+        btn.style.display = 'none';
+        countEl.textContent = '';
+    }
+}
+
+function runCustomGroupAnalysis() {
+    const checked = document.querySelectorAll('.row-check:checked');
+    if (checked.length < 2) { alert('2명 이상을 선택해주세요.'); return; }
+
+    const members = Array.from(checked).map(cb => allData[parseInt(cb.dataset.idx)]);
+    const memberColors = ['#EF4444','#3B82F6','#10B981','#F59E0B','#6366F1','#EC4899','#8B5CF6','#14B8A6'];
+
+    // 섹션 표시
+    const section = document.getElementById('custom-group-section');
+    section.style.display = 'block';
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    document.getElementById('custom-group-chart-title').textContent = '선택 그룹 에고그램 오버레이 (' + members.length + '명)';
+
+    // 오버레이 레이더 차트
+    const ctx = document.getElementById('chart-custom-group').getContext('2d');
+    if (charts['customGroup']) charts['customGroup'].destroy();
+    const datasets = members.map((m, i) => ({
+        label: m['이름'],
+        data: KEYS.map(k => m[k]),
+        backgroundColor: memberColors[i % memberColors.length] + '22',
+        borderColor: memberColors[i % memberColors.length],
+        borderWidth: 2, pointRadius: 4, fill: true
+    }));
+    charts['customGroup'] = new Chart(ctx, {
+        type: 'radar',
+        data: { labels: KEYS, datasets },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { r: { min:0, max:40, ticks:{ stepSize:10, font:{size:10} }, pointLabels:{ font:{size:13,weight:'bold'} } } },
+            plugins: { legend:{ position:'top', labels:{ font:{size:11} } } }
+        }
+    });
+
+    // 그룹 평균 라인 차트
+    const avgCtx = document.getElementById('chart-custom-group-avg').getContext('2d');
+    if (charts['customGroupAvg']) charts['customGroupAvg'].destroy();
+    const teamAvg = KEYS.map(k => Math.round(members.reduce((s,r)=>s+r[k],0)/members.length*10)/10);
+    charts['customGroupAvg'] = new Chart(avgCtx, {
+        type: 'line',
+        data: {
+            labels: KEYS,
+            datasets: [{ label: '그룹 평균', data: teamAvg,
+                borderColor: '#0D3B35',
+                backgroundColor: '#0D3B3522',
+                borderWidth: 3,
+                pointRadius: 7,
+                pointBackgroundColor: KEYS.map(k=>COLORS[k]),
+                pointBorderColor: KEYS.map(k=>COLORS[k]),
+                fill: true, tension: 0.3 }]
+        },
+        options: {
+            responsive:true, maintainAspectRatio:false,
+            scales: {
+                y: { min:0, max:40, ticks:{ stepSize:10 }, grid:{ color:'#F1F5F9' } },
+                x: { grid:{ display:false } }
+            },
+            plugins: { legend:{ display:false } },
+            animation: { onComplete: function() {
+                const chart = this;
+                const ctx2 = chart.ctx;
+                ctx2.save();
+                ctx2.font = 'bold 12px sans-serif';
+                ctx2.textAlign = 'center';
+                ctx2.textBaseline = 'bottom';
+                chart.data.datasets.forEach((dataset, i) => {
+                    const meta = chart.getDatasetMeta(i);
+                    meta.data.forEach((point, idx) => {
+                        ctx2.fillStyle = KEYS.map(k=>COLORS[k])[idx];
+                        ctx2.fillText(dataset.data[idx], point.x, point.y - 8);
+                    });
+                });
+                ctx2.restore();
+            }}
+        }
+    });
+
+    // 다이나믹스 분석
+    const avgMap = {};
+    KEYS.forEach((k,i) => avgMap[k] = teamAvg[i]);
+    const dynEl = document.getElementById('custom-group-dynamics');
+    const labels = {CP:'원칙·책임', NP:'공감·배려', A:'이성·분석', FC:'활력·창의', AC:'조화·순응'};
+    const topKey = KEYS.reduce((a,b)=>avgMap[a]>avgMap[b]?a:b);
+    const botKey = KEYS.reduce((a,b)=>avgMap[a]<avgMap[b]?a:b);
+    const insights = [];
+    insights.push(`🔝 <strong>그룹 지배 에너지: ${topKey} (${avgMap[topKey].toFixed(1)}점)</strong> — ${labels[topKey]} 에너지가 가장 강하게 나타납니다.`);
+    insights.push(`⬇️ <strong>보완 필요 영역: ${botKey} (${avgMap[botKey].toFixed(1)}점)</strong> — ${labels[botKey]} 에너지가 상대적으로 낮습니다.`);
+    const types = [...new Set(members.map(r=>r['프로파일 유형']))];
+    insights.push(`🎭 <strong>프로파일 다양성:</strong> ${members.length}명 중 ${types.length}가지 유형 — ${types.join(', ')}`);
+    if (avgMap['NP'] > avgMap['CP'] + 5) insights.push('💚 공감과 배려(NP) 에너지가 강해 심리적 안전감이 높은 편입니다.');
+    else if (avgMap['CP'] > avgMap['NP'] + 5) insights.push('⚖️ 원칙과 기준(CP) 에너지가 강해 체계적이지만 유연성 확보가 중요합니다.');
+    if (avgMap['A'] >= 25) insights.push('🧠 이성적 판단력(A)이 높아 데이터 기반 의사결정이 원활합니다.');
+    else if (avgMap['A'] < 18) insights.push('💡 이성적 판단(A)을 강화하면 더 체계적인 문제 해결이 가능합니다.');
+    dynEl.innerHTML = insights.map(t=>`<p style="margin-bottom:10px;">${t}</p>`).join('');
+
+    // 개별 멤버 카드
+    const membersEl = document.getElementById('custom-group-members');
+    membersEl.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px;';
+    members.forEach((m, i) => {
+        const card = document.createElement('div');
+        card.className = 'group-member-card';
+        const resultUrl = `${DIAG_URL}?CP=${m.CP}&NP=${m.NP}&A=${m.A}&FC=${m.FC}&AC=${m.AC}`;
+        card.innerHTML = `
+            <div>
+                <div class="group-member-name">${m['이름']} <span style="font-size:12px;color:var(--muted);font-weight:400;">${m['성별']} · ${m['나이']}세</span></div>
+                <div class="group-member-type">${m['프로파일 유형'] || '-'}</div>
+                <div class="scores-mini" style="margin-top:8px;">
+                    ${KEYS.map(k=>`<div class="score-dot" style="background:${COLORS[k]};">${m[k]}</div>`).join('')}
+                </div>
+            </div>
+            <a href="${resultUrl}" target="_blank" class="link-btn">결과 보기 →</a>
+        `;
+        grid.appendChild(card);
+    });
+    membersEl.appendChild(grid);
+}
+
+// 초기 로드
+loadData();
+</script>
+</body>
+</html>

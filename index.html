@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAC 에고그램 진단</title>
+    <meta property="og:title" content="PAC 에고그램 진단">
+    <meta property="og:description" content="나의 자아상태 에너지 패턴을 분석하는 PAC 에고그램 정밀 진단입니다.">
+    <meta property="og:type" content="website">
+    <meta name="description" content="나의 자아상태 에너지 패턴을 분석하는 PAC 에고그램 정밀 진단입니다.">
+    <style>
+        :root {
+            --primary: #1E3A8A;
+            --secondary: #3B82F6;
+            --bg-light: #F8FAFC;
+            --text-dark: #1E293B;
+            --border: #E2E8F0;
+            --cp-color: #EF4444;
+            --np-color: #10B981;
+            --a-color: #3B82F6;
+            --fc-color: #F59E0B;
+            --ac-color: #6366F1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, sans-serif; }
+        body { background-color: var(--bg-light); color: var(--text-dark); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .slide-container { width: 1280px; height: 720px; background: white; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); display: flex; flex-direction: column; overflow: hidden; position: relative; border: 1px solid var(--border); }
+        .slide { display: none; width: 100%; height: 100%; padding: 40px 60px; flex-direction: column; justify-content: flex-start; position: relative; }
+        .slide.active { display: flex; }
+        
+        /* Typography */
+        h1 { font-size: 32px; font-weight: 800; color: var(--primary); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+        h2 { font-size: 24px; font-weight: 700; color: #334155; margin-bottom: 20px; }
+        p.subtitle { font-size: 16px; color: #64748B; margin-bottom: 20px; line-height: 1.6; }
+        
+        /* Navigation Buttons */
+        .nav-footer { position: absolute; bottom: 25px; right: 60px; display: flex; gap: 15px; z-index: 10; }
+        .btn { padding: 12px 28px; border-radius: 8px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; gap: 8px; }
+        .btn-prev { background: #E2E8F0; color: #475569; }
+        .btn-prev:hover { background: #CBD5E1; }
+        .btn-next { background: var(--primary); color: white; }
+        .btn-next:hover { background: #172554; }
+        .btn-calc { background: #10B981; color: white; }
+        .btn-calc:hover { background: #059669; }
+
+        /* Slide 1: Intro */
+        .intro-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 40px; margin-top: 20px; }
+        .intro-text { display: flex; flex-direction: column; justify-content: center; }
+        .intro-box { background: #F1F5F9; border-left: 5px solid var(--primary); padding: 20px; border-radius: 0 12px 12px 0; margin-bottom: 20px; }
+        .intro-visual { display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, #EFF6FF, #DBEAFE); border-radius: 16px; }
+
+        /* Questions Grid */
+        .q-scroll-area { display: flex; flex-direction: column; gap: 12px; height: 480px; overflow-y: auto; padding-right: 10px; }
+        .q-row { display: grid; grid-template-columns: 40px 1fr 280px; align-items: center; padding: 12px 20px; background: #F8FAFC; border-radius: 10px; border: 1px solid var(--border); }
+        .q-num { font-weight: 700; color: var(--secondary); }
+        .q-text { font-size: 15px; font-weight: 500; color: #334155; }
+        .q-options { display: flex; justify-content: space-between; gap: 5px; }
+        .q-options label { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #94A3B8; cursor: pointer; width: 45px; }
+        .q-options input { margin-bottom: 4px; width: 16px; height: 16px; cursor: pointer; }
+
+        /* Slide 5 & 6 Common: Result Layout */
+        .result-layout { display: grid; grid-template-columns: 460px 1fr; gap: 40px; height: 490px; margin-top: 5px; }
+        .canvas-container { background: #F8FAFC; border-radius: 12px; border: 1px solid var(--border); display: flex; justify-content: center; align-items: center; position: relative; padding: 10px; height: 440px; }
+        .chart-hint { position: absolute; top: 15px; font-size: 12px; color: #475569; background: rgba(255,255,255,0.9); padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.05); z-index: 5; }
+        
+        .score-panel { display: flex; flex-direction: column; gap: 9px; }
+        .score-card { display: grid; grid-template-columns: 50px 75px 95px 1fr; align-items: center; padding: 10px 15px; background: white; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.02); border-left: 6px solid #CBD5E1; }
+        .score-card.cp { border-left-color: var(--cp-color); }
+        .score-card.np { border-left-color: var(--np-color); }
+        .score-card.a { border-left-color: var(--a-color); }
+        .score-card.fc { border-left-color: var(--fc-color); }
+        .score-card.ac { border-left-color: var(--ac-color); }
+        
+        .score-name { font-weight: 800; font-size: 18px; text-align: center; }
+        .score-val { font-size: 20px; font-weight: 800; text-align: center; color: #1E293B; }
+        .score-status { font-weight: 700; font-size: 13px; text-align: center; padding: 4px 6px; border-radius: 6px; }
+        
+        .status-over { background: #FEE2E2; color: #EF4444; }
+        .status-good { background: #D1FAE5; color: #10B981; }
+        .status-under { background: #FEF3C7; color: #D97706; }
+        .score-desc { font-size: 12px; color: #64748B; padding-left: 10px; line-height: 1.4; }
+
+        /* SVG Interactive Graph Components */
+        svg { width: 100%; height: 100%; max-height: 400px; }
+        .zone-over { fill: #FFF1F2; }
+        .zone-good { fill: #F0FDF4; }
+        .zone-under { fill: #FFFBEB; }
+        .grid-line { stroke: #CBD5E1; stroke-width: 1; stroke-dasharray: 4,4; }
+        .axis-line { stroke: #64748B; stroke-width: 2; }
+        .graph-line { stroke: #1E3A8A; stroke-width: 4; fill: none; stroke-linejoin: round; }
+        .node { cursor: ns-resize; transition: r 0.1s ease; }
+        .node:hover { r: 10; }
+        .axis-label { font-size: 15px; font-weight: 800; fill: #1E293B; text-anchor: middle; }
+        .grid-label { font-size: 11px; font-weight: 600; fill: #64748B; text-anchor: end; }
+        .zone-text { font-size: 11px; font-weight: 700; fill: #94A3B8; text-anchor: start; }
+
+        /* Slide 6 Split Layout */
+        .analysis-layout { display: grid; grid-template-columns: 460px 1fr; gap: 40px; height: 490px; margin-top: 5px; }
+        .analysis-container { display: flex; flex-direction: column; gap: 18px; height: 440px; overflow-y: auto; padding-right: 10px; }
+        .analysis-block { background: #F8FAFC; border-radius: 12px; padding: 22px; border: 1px solid var(--border); }
+        .analysis-block h3 { font-size: 19px; font-weight: 700; color: #1E293B; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .analysis-p { font-size: 14.5px; color: #334155; line-height: 1.65; margin-bottom: 10px; }
+        .bullet-list { list-style: none; padding-left: 0; }
+        .bullet-list li { position: relative; padding-left: 20px; margin-bottom: 10px; font-size: 14px; color: #475569; line-height: 1.6; }
+        .bullet-list li::before { content: "•"; color: var(--secondary); font-weight: bold; font-size: 18px; position: absolute; left: 5px; top: -2px; }
+        /* 고객 정보 입력 폼 */
+        .info-form-grid { display:flex; flex-direction:column; gap:14px; margin-top:10px; }
+        .info-form-row { display:flex; gap:20px; }
+        .info-field { flex:1; display:flex; flex-direction:column; gap:6px; }
+        .info-label { font-size:13px; font-weight:700; color:var(--primary); }
+        .required { color:#EF4444; }
+        .info-input { border:1.5px solid var(--border); border-radius:8px; padding:10px 14px; font-size:14px; color:#1E293B; outline:none; font-family:inherit; transition:border-color 0.2s; }
+        .info-input:focus { border-color:var(--primary); }
+        .gender-group { display:flex; gap:20px; padding:10px 0; }
+        .gender-option { display:flex; align-items:center; gap:8px; font-size:14px; color:#1E293B; cursor:pointer; font-weight:600; }
+        .gender-option input { accent-color:var(--primary); width:16px; height:16px; cursor:pointer; }
+        .privacy-box { background:#F8FAFC; border:1.5px solid var(--border); border-radius:12px; padding:18px 22px; }
+        .privacy-title { font-size:14px; font-weight:800; color:var(--primary); margin-bottom:10px; }
+        .privacy-text { font-size:12px; color:#475569; line-height:1.8; margin-bottom:14px; }
+        .privacy-check-label { display:flex; align-items:center; gap:10px; font-size:13px; color:#1E293B; cursor:pointer; }
+        .privacy-check-label input { accent-color:var(--primary); width:16px; height:16px; cursor:pointer; }
+
+        .type-badge { display:inline-block; background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:8px; padding:8px 16px; margin-bottom:12px; }
+        .type-badge .type-name { font-size:18px; font-weight:800; color:var(--primary); }
+        .type-badge .type-sub  { font-size:13px; color:#475569; margin-top:3px; }
+
+        /* ===== 모바일 반응형 ===== */
+        @media (max-width: 768px) {
+            body { padding: 0; background: white; }
+
+            .slide-container {
+                width: 100vw;
+                height: 100dvh;
+                border-radius: 0;
+                box-shadow: none;
+                border: none;
+                overflow: visible; /* 터치 이벤트 차단 방지 */
+            }
+
+            .slide.active {
+                height: 100dvh;
+                overflow-y: scroll;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                padding: 24px 20px 0 20px;
+                display: flex;
+                flex-direction: column;
+            }
+
+            /* 버튼은 콘텐츠 바로 아래 — 절대 콘텐츠를 가리지 않음 */
+            .nav-footer {
+                position: relative;
+                background: white;
+                border-top: 1px solid var(--border);
+                padding: 16px 20px;
+                justify-content: flex-end;
+                z-index: 100;
+                flex-shrink: 0;
+                margin-top: 24px;
+            }
+
+            /* 타이포그래피 */
+            h1 { font-size: 20px; margin-bottom: 8px; }
+            h2 { font-size: 18px; }
+            p.subtitle { font-size: 14px; }
+
+            /* 슬라이드1 인트로 */
+            .intro-grid { grid-template-columns: 1fr; gap: 16px; margin-top: 12px; }
+            .intro-visual { display: none; }
+            .intro-box { padding: 14px; margin-bottom: 12px; }
+            .intro-box h3 { font-size: 14px; }
+            .intro-box p { font-size: 13px !important; }
+
+            /* 슬라이드1b 정보입력 폼 */
+            .info-form-row { flex-direction: column; gap: 12px; }
+            .info-form-grid { gap: 12px; margin-top: 8px; }
+            .info-input { font-size: 16px; padding: 12px 14px; }
+
+            /* 문항 슬라이드 */
+            .q-scroll-area { height: auto; max-height: none; overflow-y: visible; }
+            .q-row {
+                grid-template-columns: 28px 1fr;
+                grid-template-rows: auto auto;
+                padding: 12px 14px;
+                gap: 6px;
+            }
+            .q-options { grid-column: 1 / -1; justify-content: space-around; margin-top: 8px; }
+            .q-options label { font-size: 10px; width: 40px; }
+            .q-text { font-size: 14px; }
+
+            /* 결과/분석 레이아웃 */
+            .result-layout,
+            .analysis-layout { grid-template-columns: 1fr; height: auto; gap: 20px; }
+            .canvas-container { height: 280px; }
+            .score-panel { gap: 8px; }
+            .score-card { grid-template-columns: 40px 60px 80px 1fr; padding: 8px 12px; }
+            .score-name { font-size: 15px; }
+            .score-val { font-size: 17px; }
+            .score-status { font-size: 11px; }
+            .score-desc { font-size: 11px; }
+            .analysis-container { height: auto; overflow-y: visible; }
+
+            .btn { padding: 12px 22px; font-size: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="slide-container">
+    
+    <!-- SLIDE 1: INTRO -->
+    <div class="slide active" id="slide-1">
+        <h1>나의 마음속 세 사람: 에고그램(Egogram) 정밀 진단</h1>
+        <p class="subtitle">에릭 번(Eric Berne)의 교류분석(TA) 이론에 기반하여, 내면의 5가지 자아 상태 에너지를 정밀하게 측정하고 스스로 조율해보는 전문 성찰 패키지입니다.</p>
+        <div class="intro-grid">
+            <div class="intro-text">
+                <div class="intro-box">
+                    <h3>💡 에고그램 자가 진단 (40문항)</h3>
+                    <p style="font-size:14px; color:#475569; margin-top:6px; line-height: 1.5;">진단 결과에는 옳고 그름이 없고 다름만이 존재합니다. 본인의 평소 생각และ 행동을 솔직하게 답변해주세요. <br>사회적인 나, 가정에서의 나와 같이 기준이 되는 자아를 다르게 지정해서 각각 진단해보셔도 좋습니다.</p>
+                </div>
+                <div class="intro-box" style="border-left-color: var(--secondary);">
+                    <h3>📊 인터랙티브 결과 차트</h3>
+                    <p style="font-size:14px; color:#475569; margin-top:6px; line-height: 1.5;">진단 완료 후에는 내면에 5가지 자아 중 어느 자아가 얼마나 활성화되어 있는지를 시각적으로 보여주는 그래프와 결과 분석 리포트를 보실 수 있습니다.</p>
+                </div>
+            </div>
+            <div class="intro-visual">
+                <div style="text-align: center; color: var(--primary);">
+                    <div style="font-size: 72px; font-weight: 800;">P A C</div>
+                    <div style="font-size: 16px; font-weight: 600; color: #475569; margin-top: 10px;">Transactional Analysis</div>
+                </div>
+            </div>
+        </div>
+        <div class="nav-footer">
+            <button class="btn btn-next" onclick="nextSlide()">진단 시작하기 ➔</button>
+        </div>
+    </div>
+
+    <!-- SLIDE 1b: 고객 정보 입력 -->
+    <div class="slide" id="slide-1b">
+        <h1>진단 전 기본 정보 입력</h1>
+        <p class="subtitle">입력하신 정보는 코칭 목적으로만 사용되며, 외부에 공개되지 않습니다.</p>
+
+        <div class="info-form-grid">
+            <div class="info-form-row">
+                <div class="info-field">
+                    <label class="info-label">이름 <span class="required">*</span></label>
+                    <input type="text" id="info-name" class="info-input" placeholder="홍길동" />
+                </div>
+                <div class="info-field">
+                    <label class="info-label">성별 <span class="required">*</span></label>
+                    <div class="gender-group">
+                        <label class="gender-option"><input type="radio" name="gender" value="남성" /> 남성</label>
+                        <label class="gender-option"><input type="radio" name="gender" value="여성" /> 여성</label>
+                    </div>
+                </div>
+                <div class="info-field">
+                    <label class="info-label">나이 <span class="required">*</span></label>
+                    <input type="number" id="info-age" class="info-input" placeholder="35" min="10" max="99" />
+                </div>
+            </div>
+            <div class="info-form-row">
+                <div class="info-field">
+                    <label class="info-label">소속</label>
+                    <input type="text" id="info-org" class="info-input" placeholder="회사명 또는 단체명" />
+                </div>
+                <div class="info-field">
+                    <label class="info-label">직업 / 직책</label>
+                    <input type="text" id="info-job" class="info-input" placeholder="직업 또는 직책" />
+                </div>
+            </div>
+            <div class="info-form-row">
+                <div class="info-field">
+                    <label class="info-label">휴대폰 <span class="required">*</span></label>
+                    <input type="tel" id="info-phone" class="info-input" placeholder="010-0000-0000" />
+                </div>
+                <div class="info-field">
+                    <label class="info-label">이메일</label>
+                    <input type="email" id="info-email" class="info-input" placeholder="example@email.com" />
+                </div>
+            </div>
+
+            <div class="privacy-box">
+                <div class="privacy-title">📋 개인정보 수집 및 이용 동의</div>
+                <div class="privacy-text">
+                    H&amp;H Coaching Lab은 코칭 서비스 제공을 위해 아래와 같이 개인정보를 수집·이용합니다.<br><br>
+                    <strong>수집 항목:</strong> 이름, 성별, 나이, 소속, 직업/직책, 휴대폰, 이메일, 진단 결과<br>
+                    <strong>수집 목적:</strong> 에고그램 진단 결과 제공 및 개인 맞춤형 코칭 서비스 지원<br>
+                    <strong>보유 기간:</strong> 코칭 서비스 종료 후 1년<br>
+                    <strong>제3자 제공:</strong> 동의 없이 외부에 제공하지 않습니다.<br><br>
+                    위 내용에 동의하지 않으실 경우 진단에 참여하실 수 없습니다.
+                </div>
+                <label class="privacy-check-label">
+                    <input type="checkbox" id="privacy-agree" />
+                    <span>위 개인정보 수집 및 이용에 <strong>동의합니다</strong>.</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="btn btn-prev" onclick="showSlide(1)">◀ 이전</button>
+            <button class="btn btn-next" onclick="goToQuestions()">진단 시작하기 ➔</button>
+        </div>
+    </div>
+
+    <!-- SLIDE 2: Q1 ~ Q14 -->
+    <div class="slide" id="slide-2">
+        <h2>에고그램 정밀 자가진단 (1 / 3)</h2>
+        <p class="subtitle">각 문항을 읽고 자신에게 해당하는 정도를 직관적으로 체크해 주세요. [1점: 전혀 아니다 ~ 5점: 매우 그렇다]</p>
+        <div class="q-scroll-area" id="q-container-1"></div>
+        <div class="nav-footer">
+            <button class="btn btn-prev" onclick="prevSlide()">이전</button>
+            <button class="btn btn-next" onclick="nextSlide()">다음 문항 ➔</button>
+        </div>
+    </div>
+
+    <!-- SLIDE 3: Q15 ~ Q28 -->
+    <div class="slide" id="slide-3">
+        <h2>에고그램 정밀 자가진단 (2 / 3)</h2>
+        <p class="subtitle">솔직하고 거침없이 체크할 때 가장 정확한 내면 자아 상태의 지도가 완성됩니다.</p>
+        <div class="q-scroll-area" id="q-container-2"></div>
+        <div class="nav-footer">
+            <button class="btn btn-prev" onclick="prevSlide()">이전</button>
+            <button class="btn btn-next" onclick="nextSlide()">다음 문항 ➔</button>
+        </div>
+    </div>
+
+    <!-- SLIDE 4: Q29 ~ Q40 -->
+    <div class="slide" id="slide-4">
+        <h2>에고그램 정밀 자가진단 (3 / 3)</h2>
+        <p class="subtitle">마지막 단계입니다. 모든 문항에 빠짐없이 응답해 주세요.</p>
+        <div class="q-scroll-area" id="q-container-3"></div>
+        <div class="nav-footer">
+            <button class="btn btn-prev" onclick="prevSlide()">이전</button>
+            <button class="btn btn-calc" onclick="calculateScore()">진단 결과 보기 ➔</button>
+        </div>
+    </div>
+
+    <!-- SLIDE 5: RESULTS -->
+    <div class="slide" id="slide-5">
+        <h1>나의 에고그램 진단 결과 및 프로파일 시뮬레이터</h1>
+        <p class="subtitle">학술적 데이터에 기반한 자아 상태 지표입니다. 우측 그래프 상의 점을 **위아래로 드래그**하면 실시간 수치 조율이 가능합니다.</p>
+        
+        <div class="result-layout">
+            <!-- Left Score Panel -->
+            <div class="score-panel">
+                <div class="score-card cp">
+                    <div class="score-name" style="color:var(--cp-color)">CP</div>
+                    <div class="score-val" id="v-cp">0</div>
+                    <div class="score-status" id="s-cp">-</div>
+                    <div class="score-desc">비판적 부모: 규율, 도덕질서 준수, 원칙 중심의 비판 및 시정 요구 성향</div>
+                </div>
+                <div class="score-card np">
+                    <div class="score-name" style="color:var(--np-color)">NP</div>
+                    <div class="score-val" id="v-np">0</div>
+                    <div class="score-status" id="s-np">-</div>
+                    <div class="score-desc">양육적 부모: 타인 수용, 따뜻한 위로, 지지 및 포용적 보살핌 성향</div>
+                </div>
+                <div class="score-card a">
+                    <div class="score-name" style="color:var(--a-color)">A</div>
+                    <div class="score-val" id="v-a">0</div>
+                    <div class="score-status" id="s-a">-</div>
+                    <div class="score-desc">이성적 성인: 객관적 팩트 분석, 이성적 판단 및 논리적 문제 해결</div>
+                </div>
+                <div class="score-card fc">
+                    <div class="score-name" style="color:var(--fc-color)">FC</div>
+                    <div class="score-val" id="v-fc">0</div>
+                    <div class="score-status" id="s-fc">-</div>
+                    <div class="score-desc">자유 어린이: 호기심, 유머러스, 솔직한 감정 표현 및 긍정 활력</div>
+                </div>
+                <div class="score-card ac">
+                    <div class="score-name" style="color:var(--ac-color)">AC</div>
+                    <div class="score-val" id="v-ac">0</div>
+                    <div class="score-status" id="s-ac">-</div>
+                    <div class="score-desc">순응 어린이: 갈등 회피, 타인 시선 의식, 감정 억제 및 협조성 성향</div>
+                </div>
+            </div>
+            
+            <!-- Right SVG Interactive Canvas -->
+            <div class="canvas-container">
+                <div class="chart-hint">💡 그래프의 점을 드래그하여 조율해 보세요</div>
+                <svg id="ego-svg" viewBox="0 0 500 420">
+                    <rect class="zone-over" x="40" y="40" width="410" height="77.5" />
+                    <rect class="zone-good" x="40" y="117.5" width="410" height="116.25" />
+                    <rect class="zone-under" x="40" y="233.75" width="410" height="116.25" />
+
+                    <text x="415" y="65" class="zone-text" style="fill: #EF4444;">과활성</text>
+                    <text x="415" y="135" class="zone-text" style="fill: #10B981;">적정</text>
+                    <text x="415" y="255" class="zone-text" style="fill: #D97706;">비활성</text>
+
+                    <g id="grid-group"></g>
+                    <path id="graph-path" class="graph-line" d="" />
+                    
+                    <circle id="n-cp" class="node" cx="80" cy="200" r="8" fill="var(--cp-color)" />
+                    <circle id="n-np" class="node" cx="160" cy="200" r="8" fill="var(--np-color)" />
+                    <circle id="n-a" class="node" cx="240" cy="200" r="8" fill="var(--a-color)" />
+                    <circle id="n-fc" class="node" cx="320" cy="200" r="8" fill="var(--fc-color)" />
+                    <circle id="n-ac" class="node" cx="400" cy="200" r="8" fill="var(--ac-color)" />
+                    
+                    <text x="80" y="385" class="axis-label">CP</text>
+                    <text x="160" y="385" class="axis-label">NP</text>
+                    <text x="240" y="385" class="axis-label">A</text>
+                    <text x="320" y="385" class="axis-label">FC</text>
+                    <text x="400" y="385" class="axis-label">AC</text>
+                </svg>
+            </div>
+        </div>
+        <div class="nav-footer">
+            <button class="btn btn-prev" onclick="prevSlide()">이전</button>
+            <button class="btn btn-next" onclick="generateAnalysisReport()">종합 분석 및 가이드 확인 ➔</button>
+        </div>
+    </div>
+
+    <!-- SLIDE 6: DEEP ANALYSIS REPORT (수정 및 보강 완료) -->
+    <div class="slide" id="slide-6">
+        <h1>나의 자아 상태 종합 분석 리포트</h1>
+        <p class="subtitle">시뮬레이터로 매핑된 최종 자아 점수를 기반으로 도출된 성찰 데이터 및 맞춤형 코칭 가이드라인입니다.</p>
+        
+        <div class="analysis-layout">
+            <!-- Left Side: Interactive Graph (바로 움직여 분석 연동이 가능한 구조로 변경) -->
+            <div class="canvas-container">
+                <div class="chart-hint" style="background: #EFF6FF; color: var(--primary); border-color: #BFDBFE;">📊 나의 에고그램 프로파일</div>
+                <svg id="ego-svg-mirror" viewBox="0 0 500 420">
+                    <rect class="zone-over" x="40" y="40" width="410" height="77.5" />
+                    <rect class="zone-good" x="40" y="117.5" width="410" height="116.25" />
+                    <rect class="zone-under" x="40" y="233.75" width="410" height="116.25" />
+
+                    <text x="415" y="65" class="zone-text" style="fill: #EF4444;">과활성</text>
+                    <text x="415" y="135" class="zone-text" style="fill: #10B981;">적정</text>
+                    <text x="415" y="255" class="zone-text" style="fill: #D97706;">비활성</text>
+
+                    <g id="grid-group-mirror"></g>
+                    <path id="graph-path-mirror" class="graph-line" d="" />
+                    
+                    <circle id="m-cp" cx="80" cy="200" r="8" fill="var(--cp-color)" />
+                    <circle id="m-np" cx="160" cy="200" r="8" fill="var(--np-color)" />
+                    <circle id="m-a" cx="240" cy="200" r="8" fill="var(--a-color)" />
+                    <circle id="m-fc" cx="320" cy="200" r="8" fill="var(--fc-color)" />
+                    <circle id="m-ac" cx="400" cy="200" r="8" fill="var(--ac-color)" />
+                    
+                    <text x="80" y="385" class="axis-label">CP</text>
+                    <text x="160" y="385" class="axis-label">NP</text>
+                    <text x="240" y="385" class="axis-label">A</text>
+                    <text x="320" y="385" class="axis-label">FC</text>
+                    <text x="400" y="385" class="axis-label">AC</text>
+                </svg>
+            </div>
+
+            <!-- Right Side: 4-Block Analysis -->
+            <div class="analysis-container">
+                <div class="analysis-block" style="border-top:4px solid var(--primary);">
+                    <h3>🔍 전체 프로파일 유형</h3>
+                    <div id="profile-type-badge"></div>
+                    <ul class="bullet-list" id="profile-type-list"></ul>
+                </div>
+                <div class="analysis-block" style="border-top:4px solid #10B981;">
+                    <h3>✨ 핵심 강점</h3>
+                    <ul class="bullet-list" id="strength-list"></ul>
+                </div>
+                <div class="analysis-block" style="border-top:4px solid #F59E0B;">
+                    <h3>🤝 관계 패턴</h3>
+                    <ul class="bullet-list" id="relation-list"></ul>
+                </div>
+                <div class="analysis-block" style="border-top:4px solid #6366F1;">
+                    <h3>🌱 성장 우선순위</h3>
+                    <ul class="bullet-list" id="growth-list"></ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="btn btn-prev" onclick="showSlide(5)">◀ 프로파일러 도구로 이동</button>
+            <button class="btn btn-calc" style="background:#475569;" onclick="location.reload()">테스트 초기화</button>
+            <button class="btn btn-calc" id="share-btn" style="background:#0D3B35;" onclick="copyShareLink()">🔗 결과 링크 복사</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const allQuestions = [
+        { id: 1, type: 'CP', text: "시간 약속이나 규칙을 어기는 사람을 보면 그냥 넘기기 힘들다." },
+        { id: 2, type: 'NP', text: "주변 사람들의 힘든 사정이나 고민을 들으면 진심으로 돕고 싶다." },
+        { id: 3, type: 'A', text: "문제가 생겼을 때, 감정보다 원인과 객관적 팩트를 먼저 분석한다." },
+        { id: 4, type: 'FC', text: "재미있는 아이디어가 떠오르면 주변 눈치 보지 않고 신나게 몰입한다." },
+        { id: 5, type: 'AC', text: "상대방의 기분을 상하지 않게 하려고 내 의견을 굽히고 참는다." },
+        { id: 6, type: 'CP', text: "\"마땅히 해야 한다\", \"절대 안 된다\" 같은 단정적 표현을 자주 쓴다." },
+        { id: 7, type: 'NP', text: "다른 사람을 칭찬하거나 위로할 때 아낌없이 마음을 쓰는 편이다." },
+        { id: 8, type: 'A', text: "중요한 결정을 내릴 때 대안들의 장단점을 꼼꼼히 비교해 본다." },
+        { id: 9, type: 'FC', text: "호기심이 많고 유머러스하다는 이야기를 주변에서 자주 듣는다." },
+        { id: 10, type: 'AC', text: "잘못한 것이 없어도 윗사람이나 권위자 앞에 서면 위축되거나 조심스러워진다." },
+        { id: 11, type: 'CP', text: "타인의 잘못이나 실수를 보면 따끔하게 지적하여 바로잡으려 한다." },
+        { id: 12, type: 'NP', text: "누군가 나에게 의지해 오면 보람을 느끼며 기꺼이 보살펴 준다." },
+        { id: 13, type: 'A', text: "회의나 사적인 대화에서 논리적이고 조리 있게 생각을 설명한다." },
+        { id: 14, type: 'FC', text: "격식이나 체면에 얽매이지 않고 내 기분과 감정을 솔직히 표현한다." },
+        { id: 15, type: 'AC', text: "상대의 부탁을 거절하는 것이 무안해서 무리하게 들어줄 때가 많다." },
+        { id: 16, type: 'CP', text: "사회적 규범이나 도덕 준수가 우리 공동체에서 가장 중요하다고 믿는다." },
+        { id: 17, type: 'NP', text: "동료들의 장점을 빠르게 캐치해서 칭찬과 긍정 피드백을 잘 준다." },
+        { id: 18, type: 'A', text: "예상치 못한 갈등이 생겨도 흥분하지 않고 조율과 합의점에 집중한다." },
+        { id: 19, type: 'FC', text: "흥미로운 새 경험을 마주할 때 아이처럼 순수하게 몰입하고 즐긴다." },
+        { id: 20, type: 'AC', text: "다른 사람에게 비칠 내 모습이 의식되어 평소 행동에 조심스럽다." },
+        { id: 21, type: 'CP', text: "잘못된 관행이나 비효율적인 시스템은 강하게 비판하고 고쳐야 직성이 풀린다." },
+        { id: 22, type: 'NP', text: "주변 사람들이 편안하게 속마음을 털어놓을 수 있는 포용력이 있다는 말을 듣는다." },
+        { id: 23, type: 'A', text: "감정에 치우치기보다 데이터나 수치화된 자료를 바탕으로 상황을 판단한다." },
+        { id: 24, type: 'FC', text: "새로운 패션, 유행, 취미 생활을 시도하는 데 주저함이 없고 능동적이다." },
+        { id: 25, type: 'AC', text: "조직의 분위기나 다른 사람들의 의견에 내가 맞추는 것이 갈등보다 편하다." },
+        { id: 26, type: 'CP', text: "사람은 자고로 책임감이 있어야 하며 권리와 의무를 다해야 한다고 생각한다." },
+        { id: 27, type: 'NP', text: "아픈 사람이나 약자를 보면 그냥 지나치지 못하고 챙겨주고 싶어 안달이 난다." },
+        { id: 28, type: 'A', text: "일의 우선순위를 체계적으로 정하고 타임라인에 맞춰 계획적으로 진행한다." },
+        { id: 29, type: 'FC', text: "장난기가 있고, 농담을 좋아하며 분위기를 유쾌하게 띄우는 편이다." },
+        { id: 30, type: 'AC', text: "내 주장을 강하게 펼치기보다는 대세를 따르거나 조용히 지켜보는 편을 택한다." },
+        { id: 31, type: 'CP', text: "정해진 매뉴얼이나 원칙을 벗어난 편법을 쓰는 것을 용납하기 힘들다." },
+        { id: 32, type: 'NP', text: "타인의 실수를 보았을 때 비난하기보다 그럴 만한 사정이 있었을 것이라 이해하려 한다." },
+        { id: 33, type: 'A', text: "어떤 현상에 대해 주관적인 느낌보다는 인과관계와 논리적 모순이 없는지 파악한다." },
+        { id: 34, type: 'FC', text: "예술, 감동적인 영화, 멋진 풍경을 볼 때 감탄사와 감정 표현을 아끼지 않는다." },
+        { id: 35, type: 'AC', text: "상대방이 불쾌해할까 봐 하고 싶은 말이나 불만이 있어도 속으로 삼킨다." },
+        { id: 36, type: 'CP', text: "매사 공과 사를 명확히 구별해야 하며, 공적인 자리에서는 감정을 배제해야 한다." },
+        { id: 37, type: 'NP', text: "팀원이나 후배들이 성장할 수 있도록 지지하고 격려하는 일에서 큰 보람을 느낀다." },
+        { id: 38, type: 'A', text: "예상되는 리스크나 변수를 미리 계산하여 사전에 방지책을 마련해 두는 편이다." },
+        { id: 39, type: 'FC', text: "한 번뿐인 인생, 즐겁고 가슴 뛰는 일을 적극적으로 쫓으며 살고 싶다." },
+        { id: 40, type: 'AC', text: "상사나 권위 있는 전문가가 내린 지시나 의견은 가급적 의심 없이 따르는 편이다." }
+    ];
+
+    let currentSlide = 1;
+    let scores = { CP: 0, NP: 0, A: 0, FC: 0, AC: 0 };
+    const nodes = { CP: 'n-cp', NP: 'n-np', A: 'n-a', FC: 'n-fc', AC: 'n-ac' };
+    const mirrorNodes = { CP: 'm-cp', NP: 'm-np', A: 'm-a', FC: 'm-fc', AC: 'm-ac' };
+
+    function renderQuestions() {
+        const c1 = document.getElementById('q-container-1');
+        const c2 = document.getElementById('q-container-2');
+        const c3 = document.getElementById('q-container-3');
+
+        allQuestions.forEach((q, idx) => {
+            const row = document.createElement('div');
+            row.className = 'q-row';
+            row.innerHTML = `
+                <div class="q-num">${String(q.id).padStart(2, '0')}</div>
+                <div class="q-text">${q.text}</div>
+                <div class="q-options">
+                    ${[1,2,3,4,5].map(v => `
+                        <label>
+                            <input type="radio" name="q-${q.id}" value="${v}" required>
+                            ${v}점
+                        </label>
+                    `).join('')}
+                </div>
+            `;
+            if (idx < 14) c1.appendChild(row);
+            else if (idx < 28) c2.appendChild(row);
+            else c3.appendChild(row);
+        });
+    }
+
+    function showSlide(n) {
+        document.querySelectorAll('.slide').forEach(s => {
+            s.classList.remove('active');
+            s.scrollTop = 0;
+        });
+        document.getElementById(`slide-${n}`).classList.add('active');
+        currentSlide = n;
+        if(n === 6) {
+            initSVGGrid('grid-group-mirror');
+            updateMirrorGraphAndAnalysis();
+        }
+    }
+
+    // slide-1b 뒤로가기용
+    function prevSlide() { showSlide(currentSlide === 2 ? '1b' : currentSlide - 1); }
+
+    // 고객 정보 저장 객체
+    let clientInfo = {};
+
+    function nextSlide() {
+        if (currentSlide === 1) { showSlide('1b'); return; }
+        if (currentSlide === 2 && !validateSlide(1, 14)) return alert('모든 문항에 답변해 주세요!');
+        if (currentSlide === 3 && !validateSlide(15, 28)) return alert('모든 문항에 답변해 주세요!');
+        showSlide(currentSlide + 1);
+    }
+
+    function goToQuestions() {
+        // 필수 항목 검증
+        const name  = document.getElementById('info-name').value.trim();
+        const age   = document.getElementById('info-age').value.trim();
+        const phone = document.getElementById('info-phone').value.trim();
+        const gender = document.querySelector('input[name="gender"]:checked');
+        const agreed = document.getElementById('privacy-agree').checked;
+
+        if (!name)   return alert('이름을 입력해 주세요.');
+        if (!gender) return alert('성별을 선택해 주세요.');
+        if (!age)    return alert('나이를 입력해 주세요.');
+        if (!phone)  return alert('휴대폰 번호를 입력해 주세요.');
+        if (!agreed) return alert('개인정보 수집 및 이용에 동의해 주셔야 진단을 시작할 수 있습니다.');
+
+        // 정보 저장
+        clientInfo = {
+            name,
+            gender: gender.value,
+            age,
+            org:   document.getElementById('info-org').value.trim(),
+            job:   document.getElementById('info-job').value.trim(),
+            phone,
+            email: document.getElementById('info-email').value.trim(),
+            date:  new Date().toLocaleDateString('ko-KR'),
+        };
+
+        showSlide(2);
+    }
+
+
+    function validateSlide(start, end) {
+        for (let i = start; i <= end; i++) {
+            if (!document.querySelector(`input[name="q-${i}"]:checked`)) return false;
+        }
+        return true;
+    }
+
+    function calculateScore() {
+        if (!validateSlide(29, 40)) return alert('마지막 문항까지 모두 답변해 주세요!');
+        scores = { CP: 0, NP: 0, A: 0, FC: 0, AC: 0 };
+        allQuestions.forEach(q => {
+            const checked = document.querySelector(`input[name="q-${q.id}"]:checked`);
+            if (checked) scores[q.type] += parseInt(checked.value);
+        });
+
+        showSlide(5);
+        initSVGGrid('grid-group');
+        updateUIAndGraph();
+        saveToSheet();
+    }
+
+    function getStatusLabel(score) {
+        if (score >= 30) return { text: '과활성', class: 'status-over' };
+        if (score >= 15) return { text: '적정', class: 'status-good' };
+        return { text: '비활성', class: 'status-under' };
+    }
+
+    function updateUIAndGraph() {
+        ['CP','NP','A','FC','AC'].forEach(type => {
+            const val = scores[type];
+            document.getElementById(`v-${type.toLowerCase()}`).innerText = val;
+            
+            const badge = document.getElementById(`s-${type.toLowerCase()}`);
+            const meta = getStatusLabel(val);
+            badge.innerText = meta.text;
+            badge.className = `score-status ${meta.class}`;
+            
+            const circle = document.getElementById(nodes[type]);
+            circle.setAttribute('cy', scoreToY(val));
+        });
+
+        const pathData = `M 80 ${scoreToY(scores.CP)} 
+                          L 160 ${scoreToY(scores.NP)} 
+                          L 240 ${scoreToY(scores.A)} 
+                          L 320 ${scoreToY(scores.FC)} 
+                          L 400 ${scoreToY(scores.AC)}`;
+        document.getElementById('graph-path').setAttribute('d', pathData);
+    }
+
+    function scoreToY(score) {
+        const minY = 350;
+        const maxY = 40;
+        return minY - ((score / 40) * (minY - maxY));
+    }
+
+    function yToScore(y) {
+        const minY = 350;
+        const maxY = 40;
+        let score = Math.round(((minY - y) / (minY - maxY)) * 40);
+        return Math.max(0, Math.min(40, score));
+    }
+
+    function initSVGGrid(groupId) {
+        const gridGroup = document.getElementById(groupId);
+        if (!gridGroup) return;
+        gridGroup.innerHTML = '';
+        [0, 10, 15, 20, 30, 40].forEach(score => {
+            const y = scoreToY(score);
+            const strokeColor = (score === 15 || score === 30) ? '#475569' : '#CBD5E1';
+            const strokeWidth = (score === 15 || score === 30) ? 1.5 : 1;
+            gridGroup.innerHTML += `
+                <line class="grid-line" x1="40" y1="${y}" x2="440" y2="${y}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>
+                <text class="grid-label" x="35" y="${y + 4}">${score}</text>
+            `;
+        });
+        gridGroup.innerHTML += `<line class="axis-line" x1="40" y1="350" x2="440" y2="350" />`;
+    }
+
+    function computeAnalysis(sc) {
+        const keys = ['CP','NP','A','FC','AC'];
+        const sorted = [...keys].sort((a,b) => sc[b]-sc[a]);
+        const high  = k => sc[k] >= 26;
+        const over  = k => sc[k] >= 30;
+        const under = k => sc[k] <  15;
+        const overK  = keys.filter(over);
+        const underK = keys.filter(under);
+        const range  = sc[sorted[0]] - sc[sorted[4]];
+        const isBalanced = range <= 13 && sc[sorted[0]] < 31;
+        const parentSum  = sc.CP + sc.NP;
+        const cpNpDiff   = sc.CP - sc.NP;
+        const fcAcDiff   = sc.FC - sc.AC;
+
+        // ── 프로파일 유형 ──────────────────────────────────────────────────────
+        let typeName, typeSub;
+        if (isBalanced) {
+            typeName='균형성숙형'; typeSub='5가지 자아상태가 고르게 발달된 통합적 내면 구조';
+        } else if (high('NP') && high('CP')) {
+            if (cpNpDiff > 6)       { typeName='원칙돌봄형'; typeSub='기준과 따뜻함을 갖췄으나 원칙이 앞서는 보호자형'; }
+            else if (cpNpDiff < -6) { typeName='공감책임형'; typeSub='따뜻한 수용이 먼저인 신뢰형 보호자'; }
+            else                    { typeName='책임공감형'; typeSub='원칙과 공감을 균형 있게 갖춘 신뢰형 보호자'; }
+        } else if (high('NP') && high('FC'))  { typeName='명랑돌봄형'; typeSub='활력과 온기로 생동감을 불어넣는 에너지형'; }
+        else if (high('NP') && high('AC'))    { typeName='헌신순응형'; typeSub='타인을 위해 자신을 내어주는 배려 중심 내면 (번아웃 주의)'; }
+        else if (high('CP') && high('A'))     { typeName='심사숙고형'; typeSub='원칙과 논리로 세상을 바라보는 신중한 분석형'; }
+        else if (high('CP') && high('FC'))    { typeName='주도활력형'; typeSub='강한 주관과 열정이 공존하는 독자적 에너지형'; }
+        else if (high('A') && !high('NP') && !high('FC')) { typeName='냉철이성형'; typeSub='감정보다 사실과 논리를 앞세우는 분석 중심형'; }
+        else if (high('FC') && sc.AC<=18)    { typeName='자유표현형'; typeSub='거침없는 감정 표현과 자발적 에너지의 소유자'; }
+        else if (high('AC') && sc.FC<=18)    { typeName='신중조화형'; typeSub='분위기를 세심하게 읽으며 갈등을 최소화하는 조화형'; }
+        else {
+            const nm={CP:['원칙주도형','뚜렷한 기준과 책임감으로 질서를 이끄는 원칙형'],
+                      NP:['공감지지형','타인을 향한 따뜻한 배려와 지지가 핵심인 공감형'],
+                      A :['이성분석형','객관적 판단과 논리적 문제해결이 강점인 이성형'],
+                      FC:['활력창의형','자유롭고 생동감 넘치는 창의적 감성의 소유자'],
+                      AC:['조화공존형','타인과의 조화와 협력을 중시하는 세심한 적응형']};
+            [typeName, typeSub] = nm[sorted[0]];
+        }
+
+        // ── 프로파일 특징 ──────────────────────────────────────────────────────
+        const pp = [];
+        if (parentSum >= 50) pp.push(`부모 자아(CP+NP) 합산이 <strong>${parentSum}점</strong>으로 높아, 타인을 이끌고 보살피려는 책임 에너지가 강하게 활성화되어 있습니다.`);
+        if (sc.A >= 24)      pp.push(`성인 자아(A)가 <strong>${sc.A}점</strong>으로 활성화되어, 감정과 충동을 이성으로 중재하는 내적 균형 장치가 잘 작동하고 있습니다.`);
+        else if (sc.A < 15)  pp.push(`성인 자아(A)가 <strong>${sc.A}점</strong>으로 낮아, 감정이나 습관적 반응이 이성적 판단보다 먼저 발동될 수 있습니다.`);
+        if (high('CP') && high('NP')) {
+            if (Math.abs(cpNpDiff)<=6) pp.push(`CP(${sc.CP})와 NP(${sc.NP})가 균형을 이루어, 기준과 공감을 상황에 따라 조율하는 성숙한 부모 자아 구조입니다.`);
+            else if (cpNpDiff>6)       pp.push(`CP(${sc.CP})가 NP(${sc.NP})보다 높아, 배려보다 기준과 지적이 먼저 나오는 경향이 있습니다.`);
+            else                       pp.push(`NP(${sc.NP})가 CP(${sc.CP})보다 높아, 비판보다 수용과 지지가 먼저 발동되는 따뜻한 성향입니다.`);
+        }
+        if (fcAcDiff > 10)       pp.push(`FC(${sc.FC})가 AC(${sc.AC})보다 높아, 타인 눈치보다 자신의 감정을 자유롭게 표현하는 자발적 성향입니다.`);
+        else if (fcAcDiff < -10) pp.push(`AC(${sc.AC})가 FC(${sc.FC})보다 높아, 자신의 감정보다 분위기와 관계 유지를 우선시하는 경향이 있습니다.`);
+        if (overK.length)  pp.push(`${overK.map(k=>`<strong>${k}(${sc[k]}점)</strong>`).join(', ')} 자아가 과활성 상태로, 해당 자아의 에너지가 습관적으로 과다 발동될 수 있습니다.`);
+        if (underK.length) pp.push(`${underK.map(k=>`<strong>${k}(${sc[k]}점)</strong>`).join(', ')} 자아가 비활성 상태로, 필요한 순간에도 충분히 발동되지 않을 수 있습니다.`);
+        if (isBalanced)    pp.push(`5가지 자아상태 편차가 <strong>${range}점</strong>으로 좁아, 상황에 따라 적절한 자아를 유연하게 선택하는 통합된 내면 구조를 갖추고 있습니다.`);
+
+        // ── 핵심 강점 ─────────────────────────────────────────────────────────
+        const st = [];
+        if (sc.CP>=22 && sc.NP>=22) st.push(`원칙(CP:${sc.CP})과 공감(NP:${sc.NP})을 동시에 갖춰, 엄격함과 따뜻함 사이에서 신뢰받는 든든한 존재감을 발휘합니다.`);
+        else if (sc.CP>=22) st.push(`명확한 기준과 책임감(CP:${sc.CP})으로 약속을 철저히 지키며, 공동체의 원칙을 자연스럽게 이끄는 신뢰성을 갖추고 있습니다.`);
+        else if (sc.NP>=22) st.push(`타인의 감정을 빠르게 포착하고 따뜻하게 지지하는 공감력(NP:${sc.NP})으로, 주변 사람들이 쉽게 마음을 열고 의지하게 됩니다.`);
+        if (sc.A>=22) st.push(`사실과 논리에 기반한 이성적 판단력(A:${sc.A})이 발달하여, 감정에 흔들리지 않고 복잡한 상황에서도 체계적인 해결책을 도출합니다.`);
+        if (sc.FC>=22) st.push(`자유롭고 창의적인 에너지(FC:${sc.FC})가 넘쳐, 주변에 활력과 긍정 에너지를 전달하며 경직된 분위기를 자연스럽게 풀어줍니다.`);
+        if (sc.AC>=22) st.push(`타인의 입장을 세심하게 배려하는 조화 추구 능력(AC:${sc.AC})으로, 공동체 안에서 안정적인 신뢰 관계를 만들어냅니다.`);
+        if (sc.CP>=20 && sc.A>=20) st.push(`원칙(CP)과 분석력(A)이 결합되어, 감정에 치우치지 않는 일관된 의사결정 능력을 발휘합니다.`);
+        if (sc.NP>=20 && sc.FC>=20) st.push(`공감(NP)과 활력(FC)이 어우러져, 따뜻하면서도 유쾌한 관계 에너지로 긍정적인 분위기를 만들어냅니다.`);
+        if (isBalanced && st.length<3) st.push(`5가지 자아상태가 고르게 발달하여, 상황에 따라 적절한 자아를 유연하게 선택하는 뛰어난 적응력을 갖추고 있습니다.`);
+
+        // ── 관계 패턴 ─────────────────────────────────────────────────────────
+        const rl = [];
+        if (sc.CP>=25 && sc.NP>=25) rl.push(`가까운 관계에서 믿음직한 보호자 역할을 자연스럽게 맡지만, 높은 기준(CP:${sc.CP})으로 인해 상대가 부담감을 느낄 수 있습니다.`);
+        else if (sc.CP>=25) rl.push(`관계에서 기준과 원칙이 명확하게 드러나(CP:${sc.CP}), 상대가 실수했을 때 직접 지적하거나 교정하려는 경향이 나타납니다.`);
+        else if (sc.NP>=25) rl.push(`관계에서 먼저 베풀고 챙기는 역할(NP:${sc.NP})을 자연스럽게 맡으며, 주변 사람들이 정서적으로 안정감을 느끼고 의지하게 됩니다.`);
+        if (sc.FC<19 && sc.AC<19) rl.push(`FC(${sc.FC})와 AC(${sc.AC}) 모두 낮아, 가벼운 농담이나 유연한 감정 표현이 적고 다소 진지하고 무게 있는 분위기로 인식될 수 있습니다.`);
+        else if (sc.FC>=23) rl.push(`자유로운 감정 표현(FC:${sc.FC})으로 솔직하고 활발한 에너지를 발산하지만, 상대가 준비되지 않았을 때 강렬하게 느껴질 수 있습니다.`);
+        else if (sc.AC>=23) rl.push(`분위기에 맞추려는 경향(AC:${sc.AC})이 강해 갈등을 피하는 데는 능숙하지만, 자신의 진짜 감정을 솔직하게 전달하는 데 어려움을 겪을 수 있습니다.`);
+        if (sc.NP>=25 && sc.AC>=20) rl.push(`타인을 위해 헌신(NP)하면서도 눈치를 보는(AC) 이중 에너지가 활성화되어, '내가 충분히 잘하고 있는가'에 대한 불안을 쉽게 느낄 수 있습니다.`);
+        else if (sc.CP>=25 && sc.A>=20) rl.push(`기준(CP)과 분석(A)이 결합되면, 갈등 상황에서 감정보다 논리와 원칙으로 대응하는 경향이 강해 상대가 공감받지 못한다고 느낄 수 있습니다.`);
+        else if (sc.FC>=22 && sc.CP>=22) rl.push(`자유로운 열정(FC)과 원칙적인 태도(CP)가 공존하여, 유쾌하다가도 단호하게 변하는 다면적인 면이 있습니다.`);
+        if (rl.length<3) {
+            if (sc.A>=22 && sc.FC<20) rl.push(`이성적 판단(A:${sc.A})이 강한 반면 감정 표현(FC:${sc.FC})이 적어, 상대방이 '속마음을 알기 어렵다'거나 '냉정하다'고 느낄 수 있습니다.`);
+            else if (isBalanced) rl.push(`자아상태가 균형을 이루어, 다양한 유형의 사람들과 자연스럽게 관계 맺는 유연한 대인 에너지를 갖추고 있습니다.`);
+            else { const lb={CP:'원칙적이고 책임감 있는',NP:'따뜻하고 배려 깊은',A:'논리적이고 차분한',FC:'활발하고 자유로운',AC:'신중하고 조화로운'}; rl.push(`${sorted[0]}(${sc[sorted[0]]})가 관계의 주도 에너지로 작용하여, 상대방에게 ${lb[sorted[0]]} 인상을 남깁니다.`); }
+        }
+
+        // ── 성장 우선순위 (실천방법 포함) ────────────────────────────────────
+        const overAdv = {
+            CP:`<strong>CP(${sc.CP}) 조율 — 기준 내려놓기:</strong> '상대는 왜 그렇게 했을까?'를 먼저 생각하는 습관을 들이세요. 하루 한 번 상대의 방식을 그대로 인정해 주는 연습, 주 1회 '기준을 내려놓는 날'을 정해두면 관계의 긴장이 자연스럽게 완화됩니다.`,
+            NP:`<strong>NP(${sc.NP}) 조율 — 3초 기다리기:</strong> 도움을 주기 전에 상대가 스스로 해결하도록 3초 기다리세요. '내가 도와줘야 해'가 아닌 '상대가 원하는가?'를 먼저 확인하는 습관이 과보호를 막습니다. 타인을 챙기는 만큼 자신을 챙기는 셀프케어 루틴도 함께 만들어보세요.`,
+            A:`<strong>A(${sc.A}) 조율 — 감정 신호 읽기:</strong> 의식적으로 상대의 표정과 감정 단서에 집중해 보세요. 대화 후 '오늘 상대는 어떤 감정이었을까?'를 짧게 떠올리는 습관이 감성 지능을 깨웁니다.`,
+            FC:`<strong>FC(${sc.FC}) 조율 — 행동 전 3초 멈추기:</strong> 즉흥적인 결정이나 감정 표현이 가져올 결과를 짧게 메모하는 습관을 들이세요. 신나는 에너지를 유지하면서 '끝까지 마무리하는 완성'을 목표로 삼으면 신뢰감이 생깁니다.`,
+            AC:`<strong>AC(${sc.AC}) 조율 — 작은 거절 연습:</strong> 작은 것부터 '아니요'라고 말하는 연습을 하세요. '나는 ~하고 싶다'는 자기 목소리를 하루에 한 번 소리 내어 표현하는 것만으로도 억눌린 자아 에너지가 회복됩니다.`,
+        };
+        const devAdv = {
+            CP:`<strong>CP(${sc.CP}) 활성화 — 나만의 원칙 세우기:</strong> 나만의 원칙 3가지를 종이에 써두고, 작은 약속부터 반드시 지키는 훈련을 하세요. '나는 이것만큼은 지킨다'는 자기 기준이 생기면 행동의 일관성이 만들어집니다.`,
+            NP:`<strong>NP(${sc.NP}) 활성화 — 먼저 안부 묻기:</strong> 오늘 주변의 한 사람에게 먼저 안부를 묻거나 진심 어린 칭찬 한 마디를 전해보세요. 식물 키우기, 반려동물 돌보기처럼 타인을 챙기는 소소한 실천이 공감 에너지를 깨웁니다.`,
+            A:`<strong>A(${sc.A}) 활성화 — 5W1H 정리 습관:</strong> 중요한 결정 전 누가·무엇을·언제·어디서·왜·어떻게를 짧게 메모하는 습관을 들이세요. 감정이 아닌 사실을 먼저 확인하는 것이 판단의 정확도를 높입니다.`,
+            FC:`<strong>FC(${sc.FC}) 활성화 — 즐거움 허용하기:</strong> 예전에 좋아했던 취미나 하고 싶었던 것 하나를 다시 시작해 보세요. 거울을 보며 미소 짓기, 좋아하는 음악 크게 듣기처럼 감각적인 즐거움을 의식적으로 허용하는 것이 시작입니다.`,
+            AC:`<strong>AC(${sc.AC}) 활성화 — 경청과 공감 훈련:</strong> 상대방의 이야기를 끝까지 끊지 않고 듣는 연습을 하세요. 반박하기 전에 '그렇구나, 그렇게 생각했군요'라고 먼저 공감을 표현하면 관계의 온도가 달라집니다.`,
+        };
+
+        const gw = [];
+        // 1순위: 가장 과잉인 자아
+        if (overK.length) {
+            const top = overK.sort((a,b)=>sc[b]-sc[a])[0];
+            gw.push(overAdv[top]);
+        }
+        // 2순위: 가장 낮은 자아 개발
+        const lowest = sorted[4], second = sorted[3];
+        if (underK.length) {
+            const bot = underK.sort((a,b)=>sc[a]-sc[b])[0];
+            if (!gw.some(g=>g.includes(bot+'('))) gw.push(devAdv[bot]);
+        } else if (sc[lowest]<=20) {
+            gw.push(devAdv[lowest]);
+        }
+        // 3순위: 두 번째로 낮은 자아
+        if (gw.length<3 && sc[second]<=22 && !gw.some(g=>g.includes(second+'('))) {
+            gw.push(devAdv[second]);
+        }
+        if (gw.length<2) gw.push(`<strong>균형 유지 루틴:</strong> 현재 자아상태가 비교적 균형을 이루고 있습니다. 월 1회 자신의 에고그램을 다시 점검하며 어떤 자아가 과도하게 사용되었는지 돌아보는 자기성찰 루틴을 가져보세요.`);
+
+        return {
+            typeName, typeSub,
+            profilePoints: pp.slice(0,4),
+            strengths:     st.slice(0,3),
+            relations:     rl.slice(0,3),
+            growths:       gw.slice(0,3),
+        };
+    }
+
+    // ── 마우스 및 터치 이벤트 핸들러 초기화 ────────────────────────────────
+    function initDragFeatures() {
+        // Slide 5용 드래그
+        const svg5 = document.getElementById('ego-svg');
+        let activeNode5 = null;
+        let activeType5 = null;
+
+        svg5.querySelectorAll('.node').forEach(node => {
+            const mdown = (type) => { activeNode5 = node; activeType5 = type; };
+            node.addEventListener('mousedown', () => mdown(node.id.split('-')[1].toUpperCase()));
+            node.addEventListener('touchstart', (e) => { mdown(node.id.split('-')[1].toUpperCase()); e.preventDefault(); });
+        });
+
+        const dragMove = (clientY) => {
+            if (!activeNode5) return;
+            const rect = svg5.getBoundingClientRect();
+            const svgY = ((clientY - rect.top) / rect.height) * 420;
+            scores[activeType5] = Math.max(0, Math.min(40, yToScore(svgY)));
+            updateGraph();
+        };
+
+        window.addEventListener('mousemove', (e) => dragMove(e.clientY));
+        window.addEventListener('touchmove', (e) => {
+            if (activeNode5) { // 노드 드래그 중일 때만 스크롤 차단
+                dragMove(e.touches[0].clientY);
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        window.addEventListener('mouseup', () => { activeNode5 = null; });
+        window.addEventListener('touchend', () => { activeNode5 = null; });
+    }
+
+    // ── 그래프 업데이트 (Slide 5 드래그용) ─────────────────────────────────
+    function updateGraph() {
+        const keys = ['CP','NP','A','FC','AC'];
+        const xs = [80,160,240,320,400];
+        const points = keys.map((k,i) => {
+            const y = scoreToY(scores[k]);
+            const node = document.getElementById(`n-${k.toLowerCase()}`);
+            if (node) node.setAttribute('cy', y);
+            return `${xs[i]},${y}`;
+        });
+        const path = document.getElementById('graph-path');
+        if (path) path.setAttribute('d', 'M' + points.join('L'));
+        // 점수 패널도 업데이트
+        keys.forEach(k => {
+            const v = document.getElementById(`v-${k.toLowerCase()}`);
+            if (v) v.innerText = scores[k];
+            const s = document.getElementById(`s-${k.toLowerCase()}`);
+            if (s) { const m = getStatusLabel(scores[k]); s.innerText = m.text; s.className = `score-status ${m.class}`; }
+        });
+    }
+
+    // ── 미러 그래프 + 분석 업데이트 (Slide 6) ───────────────────────────────
+    function updateMirrorGraphAndAnalysis() {
+        const keys = ['CP','NP','A','FC','AC'];
+        const xs = [80,160,240,320,400];
+        const points = keys.map((k,i) => {
+            const y = 350 - ((scores[k] - 8) / 32) * 310;
+            const node = document.getElementById(`m-${k.toLowerCase()}`);
+            if (node) node.setAttribute('cy', y);
+            return `${xs[i]},${y}`;
+        });
+        const path = document.getElementById('graph-path-mirror');
+        if (path) path.setAttribute('d', 'M' + points.join('L'));
+
+        const a = computeAnalysis(scores);
+
+        // 배지
+        const badge = document.getElementById('profile-type-badge');
+        if (badge) badge.innerHTML = `<div class="type-badge"><div class="type-name">${a.typeName}</div><div class="type-sub">${a.typeSub}</div></div>`;
+
+        const fill = (id, arr) => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = arr.map(t=>`<li>${t}</li>`).join('');
+        };
+        fill('profile-type-list', a.profilePoints);
+        fill('strength-list',     a.strengths);
+        fill('relation-list',     a.relations);
+        fill('growth-list',       a.growths);
+    }
+
+    // ── 구글 시트 저장 ───────────────────────────────────────────────────────
+    const SHEET_URL = 'https://script.google.com/macros/s/AKfycbxQ9vkzbLUnVFER8gucQTwWtGBwet4eBm4voqTabXQ5XbjIYt3OI8Ax2ZOCLvG5xSoh/exec';
+
+    function saveToSheet() {
+        if (!clientInfo.name) return; // dev 모드나 공유링크 접속 시 저장 안 함
+        const a = computeAnalysis(scores);
+        const payload = {
+            date:     clientInfo.date,
+            name:     clientInfo.name,
+            gender:   clientInfo.gender,
+            age:      clientInfo.age,
+            org:      clientInfo.org,
+            job:      clientInfo.job,
+            phone:    clientInfo.phone,
+            email:    clientInfo.email,
+            CP:       scores.CP,
+            NP:       scores.NP,
+            A:        scores.A,
+            FC:       scores.FC,
+            AC:       scores.AC,
+            typeName: a.typeName,
+        };
+        fetch(SHEET_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        }).catch(() => {}); // 오류 무시 (no-cors 특성상 응답 확인 불가)
+    }
+
+    function generateAnalysisReport() {
+        showSlide(6);
+        initSVGGrid('grid-group-mirror');
+        updateMirrorGraphAndAnalysis();
+    }
+
+    window.onload = () => {
+        renderQuestions();
+        initDragFeatures();
+
+        // 개발자 테스트 모드: URL에 ?dev=1 추가 시 진단 건너뛰고 바로 분석 페이지로 이동
+        if (new URLSearchParams(location.search).get('dev') === '1') {
+            scores = { CP: 28, NP: 32, A: 24, FC: 20, AC: 18 };
+            showSlide(6);
+            initSVGGrid('grid-group-mirror');
+            updateMirrorGraphAndAnalysis();
+        }
+
+        // 결과 공유 링크로 접속 시 점수 파라미터 자동 로드
+        const sp = new URLSearchParams(location.search);
+        if (sp.get('CP') && sp.get('NP') && sp.get('A') && sp.get('FC') && sp.get('AC')) {
+            scores = {
+                CP: parseInt(sp.get('CP')),
+                NP: parseInt(sp.get('NP')),
+                A:  parseInt(sp.get('A')),
+                FC: parseInt(sp.get('FC')),
+                AC: parseInt(sp.get('AC')),
+            };
+            showSlide(6);
+            initSVGGrid('grid-group-mirror');
+            updateMirrorGraphAndAnalysis();
+        }
+    };
+
+    function copyShareLink() {
+        const url = new URL(location.href.split('?')[0]);
+        url.searchParams.set('CP', scores.CP);
+        url.searchParams.set('NP', scores.NP);
+        url.searchParams.set('A',  scores.A);
+        url.searchParams.set('FC', scores.FC);
+        url.searchParams.set('AC', scores.AC);
+        navigator.clipboard.writeText(url.toString()).then(() => {
+            const btn = document.getElementById('share-btn');
+            const orig = btn.textContent;
+            btn.textContent = '✅ 링크가 복사되었습니다!';
+            btn.style.background = '#10B981';
+            setTimeout(() => { btn.textContent = orig; btn.style.background = '#0D3B35'; }, 2500);
+        });
+    }
+</script>
+</body>
+</html>

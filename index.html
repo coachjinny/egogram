@@ -149,13 +149,18 @@
             /* 버튼은 콘텐츠 바로 아래 — 절대 콘텐츠를 가리지 않음 */
             .nav-footer {
                 position: relative;
+                right: auto;
+                bottom: auto;
+                display: flex;
+                justify-content: flex-end;
+                gap: 12px;
                 background: white;
                 border-top: 1px solid var(--border);
                 padding: 16px 20px;
-                justify-content: flex-end;
                 z-index: 100;
                 flex-shrink: 0;
                 margin-top: 24px;
+                width: 100%;
             }
 
             /* 타이포그래피 */
@@ -215,7 +220,7 @@
             <div class="intro-text">
                 <div class="intro-box">
                     <h3>💡 에고그램 자가 진단 (40문항)</h3>
-                    <p style="font-size:14px; color:#475569; margin-top:6px; line-height: 1.5;">진단 결과에는 옳고 그름이 없고 다름만이 존재합니다. 본인의 평소 생각และ 행동을 솔직하게 답변해주세요. <br>사회적인 나, 가정에서의 나와 같이 기준이 되는 자아를 다르게 지정해서 각각 진단해보셔도 좋습니다.</p>
+                    <p style="font-size:14px; color:#475569; margin-top:6px; line-height: 1.5;">진단 결과에는 옳고 그름이 없고 다름만이 존재합니다. 본인의 평소 생각과 행동을 솔직하게 답변해주세요. <br>사회적인 나, 가정에서의 나와 같이 기준이 되는 자아를 다르게 지정해서 각각 진단해보셔도 좋습니다.</p>
                 </div>
                 <div class="intro-box" style="border-left-color: var(--secondary);">
                     <h3>📊 인터랙티브 결과 차트</h3>
